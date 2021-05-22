@@ -5,12 +5,12 @@ Welcome to the neo4j-training wiki!
 Cypher Nomenclature - MATCH & RETURN
 
 //return all Person nodes
-MATCH (n:Person)
-RETURN n
+`MATCH (n:Person)`
+`RETURN n`
 
 //filter by property
-MATCH (n:Person {born:1970})
-RETURN n
+`MATCH (n:Person {born:1970})`
+`RETURN n`
 
 //filter by properties
 MATCH (m:Movie {released:2003,
