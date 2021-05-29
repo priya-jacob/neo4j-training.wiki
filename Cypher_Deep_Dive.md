@@ -98,6 +98,20 @@
 
 `RETURN DISTINCT person.name AS cast`
 
+## WITH + UNWIND
+
+`MATCH (m:Movie)<-[a:ACTED_IN]-(p:Person)`
+
+`WITH m, collect(p) AS actors, avg(2021 - p.born) `
+
+`AS averageAgeInMovie`
+
+`UNWIND actors AS actor`
+
+`RETURN m.title, actor.name, 2021 - actor.born AS actorAge,  `
+
+`2021 - actor.born - averageAgeInMovie AS ageGapInMovie, averageAgeInMovie`
+
 ## The Bacon Number
 
 //finding the Bacon number for Actors in our Movie Database
