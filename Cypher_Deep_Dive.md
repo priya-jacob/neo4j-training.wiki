@@ -180,6 +180,44 @@
 
 ## Pattern Comprehension
 
+//Find  me  Persons  who’ve  either  acted  in  or  directed  a  Movie
+
+//Does  this  do  the  job?  Do  you  see  the  flaw?
+
+`MATCH (p:Person)-[:ACTED_IN]->(m:Movie)`
+
+`WITH p, COUNT(m) AS acts`
+
+`MATCH (p)-[:DIRECTED]->(m:Movie)`
+
+`RETURN p.name AS person, acts, COUNT(m) AS directs`
+
+//better, neater?
+
+``MATCH (p:Person)``
+
+``RETURN p.name AS person, ``
+
+``size([(p)-[:ACTED_IN]->(m:Movie) | m]) AS acts, ``
+
+``size([(p)-[:DIRECTED]->(m:Movie) | m]) AS directs``
+
+//yes, this works too, but please don't go down this path
+
+`MATCH (p:Person)`
+
+`OPTIONAL MATCH (p)-[:ACTED_IN]->(m:Movie)`
+
+`WITH p, COUNT(m) AS acts`
+
+`OPTIONAL MATCH (p)-[:DIRECTED]->(m:Movie)`
+
+`RETURN p.name AS person, acts, COUNT(m) AS directs`
+
+## Pattern Comprehension
+
+//another example
+
 `MATCH (tom:Person {name:'Tom Hanks'})-[:ACTED_IN]->(m:Movie)`
 
 `WITH m, [(coactor)-[:ACTED_IN]->(m) WHERE coactor <> tom|coactor] AS coactors`
