@@ -98,7 +98,7 @@
 
 `RETURN DISTINCT person.name AS cast`
 
-## WITH + UNWIND
+## COLLECT + UNWIND
 
 `MATCH (m:Movie)<-[a:ACTED_IN]-(p:Person)`
 
