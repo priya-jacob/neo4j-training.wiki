@@ -102,15 +102,13 @@
 
 `MATCH (m:Movie)<-[a:ACTED_IN]-(p:Person)`
 
-`WITH m, collect(p) AS actors, avg(2021 - p.born) `
-
-`AS averageAgeInMovie`
+`WITH m, collect(p) AS actors, avg(m.released - p.born) AS averageAgeInMovie`
 
 `UNWIND actors AS actor`
 
-`RETURN m.title, actor.name, 2021 - actor.born AS actorAge,  `
+`RETURN m.title, actor.name, date().year - actor.born AS actorCurrentAge,  `
 
-`2021 - actor.born - averageAgeInMovie AS ageGapInMovie, averageAgeInMovie`
+`m.released - actor.born - averageAgeInMovie AS ageGapInMovie, averageAgeInMovie`
 
 ## The Bacon Number
 
