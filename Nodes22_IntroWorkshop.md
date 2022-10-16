@@ -17,26 +17,30 @@ MATCH (p:Person WHERE p.name = "Tom Hanks")
 RETURN p;
 ```
 
-//how do I know they're equivalent? use **PROFILE** to check the query execution plan generated
+//how do I know whether they're all equivalent? use **PROFILE** to check the query execution plan generated
 ```
-PROFILE MATCH (p:Person {name: "Tom Hanks"})
+PROFILE 
+MATCH (p:Person {name: "Tom Hanks"})
 RETURN p;
 ```
 
 ```
-PROFILE MATCH (p:Person)
+PROFILE 
+MATCH (p:Person)
 WHERE p.name = "Tom Hanks"
 RETURN p;
 ```
 
 ```
-PROFILE MATCH (p:Person WHERE p.name = "Tom Hanks")
+PROFILE 
+MATCH (p:Person WHERE p.name = "Tom Hanks")
 RETURN p;
 ```
 
-//what if I do not want my query to run and still be able to see the query execution plan? Use **EXPLAIN**
+//what if I do not want my query to execute and still be able to see the query execution plan? Use **EXPLAIN**
 ```
-EXPLAIN MATCH (p:Person {name: "Tom Hanks"})
+EXPLAIN 
+MATCH (p:Person {name: "Tom Hanks"})
 RETURN p;
 ```
 
@@ -68,6 +72,26 @@ MATCH (p:Person {name: "Tom Hanks"})-[]->(x:Movie)
 RETURN p.name, x.title;
 ```
 
+//fetching graph elements
+```
+MATCH (p:Person {name: "Tom Hanks"})-[x:ACTED_IN]->(m:Movie)
+RETURN p.name, x.roles, m.title;
+```
+
+//so we count again ... but what are we counting?
+
+//try count(p), count(m), ... does it make any difference?
+```
+MATCH (p:Person {name: "Tom Hanks"})-[x:ACTED_IN|DIRECTED]->(m:Movie)
+RETURN p.name, count(x);
+```
+
+//how about now?
+```
+MATCH (p:Person {name: "Tom Hanks"})-[x:ACTED_IN|DIRECTED]->(m:Movie)
+RETURN p.name, count(DISTINCT m);
+```
+
 //fetch all directors
 ```
 MATCH (p:Person)-[:DIRECTED]->()
@@ -93,10 +117,10 @@ RETURN p.name;
 //...with the movies they directed
 ```
 MATCH (p:Person)-[:DIRECTED]->(m:Movie)
-RETURN p.name AS director, COLLECT(m.title) AS moviesDirected
+RETURN p.name AS director, COLLECT(m.title) AS moviesDirected;
 ```
 
-//if a property does not have a value identified with it, you simply do not create it!
+//if a property does not have a value identified with it, you simply do not create it! and here is how you find such nodes
 ```
 MATCH (p:Person)
 WHERE p.born IS NULL
@@ -109,15 +133,7 @@ WHERE m.tagline IS NULL
 RETURN m.title;
 ```
 
-//use of **ORDER BY**, **SKIP** and **LIMIT**
-```
-MATCH (m:Movie {title: "The Matrix"})<-[:ACTED_IN]-(p:Person)
-RETURN m.title AS title, p.name AS name
-ORDER BY name DESC
-SKIP 1 LIMIT 2;
-```
-
-//use of **COLLECT** and **COUNT** - aggregation
+//use of **COLLECT** and **COUNT** - aggregation functions
 ```
 MATCH (m:Movie {title: "The Matrix"})<-[:ACTED_IN]-(p:Person)
 RETURN m.title AS title, collect(p.name) AS cast, count(p) AS sizecast;
@@ -126,7 +142,7 @@ RETURN m.title AS title, collect(p.name) AS cast, count(p) AS sizecast;
 ```
 MATCH (m:Movie)<-[:ACTED_IN]-(p:Person)
 WITH m.title AS title, m.released AS released, collect(p.name) AS cast
-RETURN title, released, cast, size(cast) AS sizecast
+RETURN title, released, cast, size(cast) AS sizecast;
 ```
 
 ```
@@ -134,7 +150,15 @@ MATCH (m:Movie)<-[:ACTED_IN]-(p:Person)
 WITH m.title AS title, m.released AS released, collect(p.name) AS cast
 ORDER BY size(cast) DESC
 WHERE size(cast) > 5
+RETURN title, released, cast, size(cast) AS sizecast;
+```
+
+```
+MATCH (m:Movie)<-[:ACTED_IN]-(p:Person)
+WITH m.title AS title, m.released AS released, collect(p.name) AS cast
+WHERE size(cast) > 5
 RETURN title, released, cast, size(cast) AS sizecast
+ORDER BY sizecast DESC;
 ```
 
 ```
@@ -143,11 +167,12 @@ WITH m.title AS title, m.released AS released, collect(p.name) AS cast
 WHERE size(cast) > 5
 RETURN title, released, cast, size(cast) AS sizecast
 ORDER BY sizecast DESC
+LIMIT 3;
 ```
 
-//use of **pattern comprehension**
+//use of **pattern comprehension** (**OPTIONAL MATCH** + **COLLECT**)
 
-//find me persons with the number of movies acted in and possibly directed
+//find me persons with the number of movies possibly acted in and possibly directed
 ```
 MATCH (p:Person)-[:ACTED_IN]->(m:Movie)
 WITH p, count(m) AS acts
@@ -162,13 +187,21 @@ RETURN p.name AS person,
  size([(p)-[:DIRECTED]->(m:Movie) | m]) AS directs;
 ```
 
-//use of **count store**
+//use of **count store** - more efficient
 ```
 PROFILE
 MATCH (p:Person)
 RETURN p.name AS person, 
  size([(p)-[a:ACTED_IN]->() | a]) AS acts,
  size([(p)-[d:DIRECTED]->() | d]) AS directs;
+```
+
+```
+PROFILE
+MATCH (p:Person)
+RETURN p.name, 
+ size((p)-[:ACTED_IN]->()) AS acts,
+ size((p)-[:DIRECTED]->()) AS directs;
 ```
 
 //use of **OPTIONAL MATCH**
@@ -178,26 +211,6 @@ OPTIONAL MATCH (p)-[:ACTED_IN]->(m:Movie)
 WITH p, count(m) AS acts
 OPTIONAL MATCH (p)-[:DIRECTED]->(m:Movie)
 RETURN p.name AS person, acts, count(m) AS directs;
-```
-
-//fetching all relevant data
-```
-MATCH (p:Person {name: "Tom Hanks"})-[x:ACTED_IN]->(m:Movie)
-RETURN p.name, x.roles, m.title;
-```
-
-//so we count again ... but what are we counting?
-
-//try count(p), count(m), ... does it make any difference?
-```
-MATCH (p:Person {name: "Tom Hanks"})-[x:ACTED_IN|DIRECTED]->(m:Movie)
-RETURN p.name, count(x);
-```
-
-//how about now?
-```
-MATCH (p:Person {name: "Tom Hanks"})-[x:ACTED_IN|DIRECTED]->(m:Movie)
-RETURN p.name, count(DISTINCT m);
 ```
 
 //did **Tom** act with **Tom** ?
@@ -225,25 +238,25 @@ RETURN coCoActor.name AS recommendedActor, collect(DISTINCT coActor.name) AS com
 ORDER BY strength DESC;
 ```
 
-//Patterns - observe how many paths returned, when you anchor a known start point and when you do not
+//patterns - observe how many paths returned, when you anchor a known start point and when you do not
 ```
 MATCH path=(a1:Person)-[:ACTED_IN]->(:Movie {title: 'Cast Away'})<-[:ACTED_IN]-(a2:Person)
-RETURN path
+RETURN path;
 ```
 
 ```
 MATCH path=(a1:Person {name:'Tom Hanks'})-[:ACTED_IN]->(:Movie {title: 'Cast Away'})<-[:ACTED_IN]-(a2:Person)
-RETURN path
+RETURN path;
 ```
 
 ```
 MATCH path=(a1:Person)-[:ACTED_IN]->(:Movie {title: 'That Thing You Do'})<-[:ACTED_IN]-(a2:Person)
-RETURN path
+RETURN path;
 ```
 
 ```
 MATCH path=(a1:Person {name:'Tom Hanks'})-[:ACTED_IN]->(:Movie {title: 'That Thing You Do'})<-[:ACTED_IN]-(a2:Person)
-RETURN path
+RETURN path;
 ```
 
 //patterns! are these all the same?
@@ -287,17 +300,17 @@ MATCH ()-[x:ACTED_IN {roles: ["Mr. White"]}]-() RETURN x;
 ```
 
 ```
-MATCH (x)-[ai:ACTED_IN {roles: ["Mr. White"]}]-(y) RETURN x.name, x.title, ai.roles, y.name, y.title
+MATCH (x)-[ai:ACTED_IN {roles: ["Mr. White"]}]-(y) RETURN x.name, x.title, ai.roles, y.name, y.title;
 ```
 
 ```
-MATCH (x)-[ai:ACTED_IN {roles: ["Mr. White"]}]->(y) RETURN x.name, x.title, ai.roles, y.name, y.title
+MATCH (x)-[ai:ACTED_IN {roles: ["Mr. White"]}]->(y) RETURN x.name, x.title, ai.roles, y.name, y.title;
 ```
 
-//fetch me a **Shortest Path**
+//fetch me a **Shortest Path** between two persons either actors/directors
 ```
 MATCH path = shortestPath((:Person {name:'Kevin Bacon'})-[:ACTED_IN|DIRECTED*]-(:Person {name:'Clint Eastwood'})) 
-RETURN path
+RETURN path;
 ```
 
 //what does **LinkedIn** for Kevin Bacon look like?
@@ -313,7 +326,7 @@ WHERE hops > 1
 WITH kevin, oth, size(mutualConnections) AS sizeMutualConnections, mutualConnections
 ORDER BY sizeMutualConnections ASC
 RETURN sizeMutualConnections+1 AS level, COLLECT(oth.name) AS connections,
-[y IN mutualConnections | y.name] AS mutualConnections
+[y IN mutualConnections | y.name] AS mutualConnections;
 ```
 
 //**map projection** (+ **pattern comprehension**)
@@ -331,37 +344,37 @@ reviews:
 apoc.coll.sortMaps([(:Person)-[r:REVIEWED]->(m)| r {.rating,
 .summary}], "rating")[..5]
 } AS movie
-LIMIT 5
+LIMIT 5;
 ```
 
-//unbounded paths - word of caution - check progressively on number of paths returned
+//unbounded paths - word of caution - check progressively on number of paths returned because there could just be millions of them!
 ```
 MATCH sg=(p:Person {name: 'Tom Cruise'})-[:ACTED_IN|DIRECTED*1..3]-(p2:Person {name: 'Kevin Bacon'}) 
-RETURN count(sg)
+RETURN count(sg);
 ```
 
 ```
 MATCH sg=(p:Person {name: 'Tom Cruise'})-[:ACTED_IN|DIRECTED*1..5]-(p2:Person {name: 'Kevin Bacon'}) 
-RETURN count(sg)
+RETURN count(sg);
 ```
 
 ```
 MATCH sg=(p:Person {name: 'Tom Cruise'})-[:ACTED_IN|DIRECTED*1..17]-(p2:Person {name: 'Kevin Bacon'}) 
-RETURN count(sg)
+RETURN count(sg);
 ```
 
-//creating **John Doe** …
+//creating **John Doe** (if you do not have **CONSTRAINTS** defined, CREATE will **not** ensure uniqueness)
 ```
 CREATE (:Person {name: "John Doe"});
 ```
 
-//finding and deleting **John Doe** …
+//finding and deleting **John Doe**
 ```
 MATCH (p:Person {name: "John Doe"})
 DELETE p;
 ```
 
-//attaching **John Doe** to **The Matrix** …
+//attaching **John Doe** to **The Matrix**
 ```
 MATCH (m:Movie {title: "The Matrix"})
 CREATE pattern=(:Person {name: "John Doe"})-[:ACTED_IN
