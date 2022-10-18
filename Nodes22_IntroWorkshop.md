@@ -170,9 +170,7 @@ ORDER BY sizecast DESC
 LIMIT 3;
 ```
 
-//use of **pattern comprehension** (**OPTIONAL MATCH** + **COLLECT**)
-
-//find me persons with the number of movies possibly acted in and possibly directed
+//find me persons with the number of movies possibly acted in and possibly directed... do you see the flaw in the query?
 ```
 MATCH (p:Person)-[:ACTED_IN]->(m:Movie)
 WITH p, count(m) AS acts
@@ -180,6 +178,16 @@ MATCH (p)-[:DIRECTED]->(m:Movie)
 RETURN p.name AS person, acts, count(m) AS directs;
 ```
 
+//use of **OPTIONAL MATCH**
+```
+MATCH (p:Person)
+OPTIONAL MATCH (p)-[:ACTED_IN]->(m:Movie)
+WITH p, count(m) AS acts
+OPTIONAL MATCH (p)-[:DIRECTED]->(m:Movie)
+RETURN p.name AS person, acts, count(m) AS directs;
+```
+
+//use of **pattern comprehension** (**OPTIONAL MATCH** + **COLLECT**)
 ```
 MATCH (p:Person)
 RETURN p.name AS person, 
@@ -202,15 +210,6 @@ MATCH (p:Person)
 RETURN p.name, 
  size((p)-[:ACTED_IN]->()) AS acts,
  size((p)-[:DIRECTED]->()) AS directs;
-```
-
-//use of **OPTIONAL MATCH**
-```
-MATCH (p:Person)
-OPTIONAL MATCH (p)-[:ACTED_IN]->(m:Movie)
-WITH p, count(m) AS acts
-OPTIONAL MATCH (p)-[:DIRECTED]->(m:Movie)
-RETURN p.name AS person, acts, count(m) AS directs;
 ```
 
 //did **Tom** act with **Tom** ?
@@ -236,6 +235,13 @@ WHERE NOT (tom)-[:ACTED_IN]->()<-[:ACTED_IN]-(coCoActor)
 AND tom <> coCoActor
 RETURN coCoActor.name AS recommendedActor, collect(DISTINCT coActor.name) AS commonCoActor, count(DISTINCT coActor.name) AS strength 
 ORDER BY strength DESC;
+```
+
+//who must introduce **Tom Hanks** to **Tom Cruise**?
+```
+MATCH (hanks:Person {name:"Tom Hanks"})-[:ACTED_IN]->(m1)<-[:ACTED_IN]-(coActors),
+      (coActors)-[:ACTED_IN]->(m2)<-[:ACTED_IN]-(cruise:Person {name:"Tom Cruise"})
+RETURN hanks, m1, coActors, m2, cruise
 ```
 
 //patterns - observe how many paths returned, when you anchor a known start point and when you do not
